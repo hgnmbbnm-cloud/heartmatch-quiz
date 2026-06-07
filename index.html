@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HeartMatch Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --rose: #e8536a;
+  --peach: #f4a06b;
+  --cream: #fdf6ee;
+  --warm: #f9ead8;
+  --dark: #2d1a12;
+  --muted: #9a7060;
+  --gold: #d4904a;
+  --card-bg: #fffaf5;
+  --shadow: 0 8px 32px rgba(232,83,106,0.13);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  min-height: 100vh;
+  font-family: 'DM Sans', sans-serif;
+  background: var(--cream);
+  color: var(--dark);
+  overflow-x: hidden;
+}
+
+/* ── BACKGROUND BLOBS ── */
+.bg-blobs {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+}
+.blob {
+  position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.35;
+  animation: blobFloat 8s ease-in-out infinite alternate;
+}
+.blob1 { width: 320px; height: 320px; background: #f4a06b; top: -80px; left: -80px; animation-delay: 0s; }
+.blob2 { width: 260px; height: 260px; background: #e8536a; top: 30%; right: -60px; animation-delay: 2s; }
+.blob3 { width: 200px; height: 200px; background: #f9d6c0; bottom: 10%; left: 20%; animation-delay: 4s; }
+.blob4 { width: 180px; height: 180px; background: #fbb87e; bottom: -60px; right: 25%; animation-delay: 1s; }
+@keyframes blobFloat {
+  0% { transform: translate(0,0) scale(1); }
+  100% { transform: translate(20px, 30px) scale(1.08); }
+}
+
+/* ── HEARTS PARTICLES ── */
+.hearts-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+/* ── WRAPPER ── */
+#app {
+  position: relative; z-index: 1;
+  min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 0 0 60px;
+}
+
+/* ── PROGRESS BAR ── */
+.progress-bar-wrap {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  height: 5px; background: rgba(255,255,255,0.4);
+}
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--rose), var(--peach));
+  transition: width 0.5s cubic-bezier(.4,0,.2,1);
+  border-radius: 0 3px 3px 0;
+}
+.progress-label {
+  position: fixed; top: 8px; right: 14px; z-index: 100;
+  font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: .5px;
+}
+
+/* ── LANG SWITCHER ── */
+.lang-bar {
+  position: fixed; top: 12px; left: 14px; z-index: 100;
+  display: flex; gap: 6px;
+}
+.lang-btn {
+  font-size: 11px; font-weight: 600; letter-spacing: .5px;
+  padding: 3px 9px; border-radius: 20px; border: 1.5px solid var(--rose);
+  background: transparent; color: var(--rose); cursor: pointer;
+  transition: all .2s;
+}
+.lang-btn.active { background: var(--rose); color: #fff; }
+
+/* ── SCREEN ── */
+.screen {
+  display: none; width: 100%; max-width: 480px;
+  padding: 70px 18px 30px;
+  animation: fadeUp .5s ease both;
+}
+.screen.active { display: flex; flex-direction: column; align-items: center; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── HERO IMAGES strip ── */
+.hero-strip {
+  display: flex; gap: 10px; width: 100%; margin-bottom: 22px;
+  overflow: hidden; border-radius: 18px;
+}
+.hero-strip img, .hero-strip .hero-placeholder {
+  flex: 1; height: 140px; object-fit: cover; border-radius: 14px;
+}
+.hero-placeholder {
+  background: linear-gradient(135deg, var(--peach), var(--rose));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2.5rem;
+}
+
+/* ── CARD ── */
+.card-box {
+  background: var(--card-bg);
+  border-radius: 24px;
+  padding: 28px 22px 24px;
+  width: 100%;
+  box-shadow: var(--shadow);
+  position: relative; overflow: hidden;
+}
+.card-box::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: linear-gradient(90deg, var(--rose), var(--peach));
+}
+
+/* ── TYPOGRAPHY ── */
+h1 { font-family: 'Playfair Display', serif; font-size: clamp(1.7rem, 5vw, 2.3rem); line-height: 1.2; color: var(--dark); }
+h2 { font-family: 'Playfair Display', serif; font-size: clamp(1.3rem, 4vw, 1.7rem); line-height: 1.3; color: var(--dark); }
+.subtitle { font-size: 0.95rem; color: var(--muted); line-height: 1.6; margin-top: 10px; }
+.label-tag {
+  display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: 1px;
+  text-transform: uppercase; color: var(--rose); background: #fde8ec;
+  padding: 4px 12px; border-radius: 20px; margin-bottom: 14px;
+}
+
+/* ── CTA BUTTON ── */
+.btn-main {
+  display: block; width: 100%; margin-top: 24px;
+  padding: 16px; border-radius: 50px; border: none; cursor: pointer;
+  background: linear-gradient(135deg, var(--rose), var(--peach));
+  color: #fff; font-size: 1rem; font-weight: 600; letter-spacing: .3px;
+  box-shadow: 0 4px 20px rgba(232,83,106,.35);
+  transition: transform .15s, box-shadow .15s;
+  position: relative; overflow: hidden;
+}
+.btn-main:active { transform: scale(.97); }
+.btn-main::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,.15), transparent);
+  border-radius: inherit;
+}
+.btn-secondary {
+  display: block; width: 100%; margin-top: 12px;
+  padding: 14px; border-radius: 50px; border: 1.5px solid var(--rose); cursor: pointer;
+  background: transparent; color: var(--rose); font-size: .95rem; font-weight: 500;
+  transition: all .2s;
+}
+.btn-secondary:hover { background: #fde8ec; }
+
+/* ── PRIVACY ── */
+.privacy-block { font-size: .85rem; color: var(--muted); line-height: 1.7; }
+.privacy-block h3 { font-family: 'Playfair Display', serif; color: var(--dark); margin: 16px 0 6px; font-size: 1rem; }
+.privacy-scroll { max-height: 260px; overflow-y: auto; padding-right: 4px; }
+.privacy-scroll::-webkit-scrollbar { width: 4px; }
+.privacy-scroll::-webkit-scrollbar-thumb { background: var(--peach); border-radius: 2px; }
+.checkbox-row { display: flex; align-items: flex-start; gap: 10px; margin-top: 18px; }
+.checkbox-row input { margin-top: 3px; accent-color: var(--rose); width: 16px; height: 16px; flex-shrink: 0; }
+.checkbox-row label { font-size: .85rem; color: var(--muted); }
+
+/* ── ABOUT SCREEN ── */
+.about-images {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-bottom: 18px;
+}
+.about-img-wrap {
+  border-radius: 16px; overflow: hidden; position: relative;
+}
+.about-img-wrap img {
+  width: 100%; height: 130px; object-fit: cover; display: block;
+  transition: transform .4s;
+}
+.about-img-wrap:hover img { transform: scale(1.05); }
+.about-img-wrap .img-label {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: linear-gradient(0deg, rgba(45,26,18,.7), transparent);
+  color: #fff; font-size: .75rem; padding: 8px 10px 6px;
+  font-weight: 500;
+}
+.stat-row {
+  display: flex; justify-content: space-around; width: 100%;
+  background: var(--warm); border-radius: 16px; padding: 16px 8px; margin-bottom: 18px;
+}
+.stat { text-align: center; }
+.stat .num { font-family: 'Playfair Display', serif; font-size: 1.5rem; color: var(--rose); font-weight: 700; }
+.stat .lbl { font-size: .75rem; color: var(--muted); margin-top: 2px; }
+
+/* ── QUESTION ── */
+.q-step { font-size: .8rem; color: var(--muted); margin-bottom: 8px; }
+.options-list { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 16px; }
+.opt-btn {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px; border-radius: 14px; border: 1.5px solid #edd;
+  background: #fff; cursor: pointer; font-size: .95rem; color: var(--dark);
+  transition: all .2s; font-family: 'DM Sans', sans-serif; text-align: left;
+}
+.opt-btn:hover { border-color: var(--rose); background: #fde8ec; }
+.opt-btn.selected { border-color: var(--rose); background: linear-gradient(90deg,#fde8ec,#fff8f0); font-weight: 500; }
+.opt-btn .opt-emoji { font-size: 1.3rem; flex-shrink: 0; }
+.opt-btn .check { margin-left: auto; color: var(--rose); opacity: 0; transition: opacity .2s; }
+.opt-btn.selected .check { opacity: 1; }
+
+/* ── PHOTO OPTIONS ── */
+.photo-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; margin-top: 16px; }
+.photo-opt {
+  border-radius: 16px; overflow: hidden; position: relative; cursor: pointer;
+  border: 2.5px solid transparent; transition: border-color .2s, transform .2s;
+}
+.photo-opt:hover { transform: translateY(-2px); }
+.photo-opt.selected { border-color: var(--rose); }
+.photo-opt img {
+  width: 100%; height: 120px; object-fit: cover; display: block;
+}
+.photo-opt .photo-label {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: linear-gradient(0deg, rgba(45,26,18,.75), transparent);
+  color: #fff; font-size: .8rem; padding: 16px 10px 7px; font-weight: 500;
+}
+.photo-opt .photo-check {
+  position: absolute; top: 8px; right: 8px;
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--rose); color: #fff; display: none;
+  align-items: center; justify-content: center; font-size: .8rem;
+}
+.photo-opt.selected .photo-check { display: flex; }
+
+/* ── EMAIL TICKET SCREEN ── */
+.ticket {
+  --perforation-size: 12px;
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  display: grid; grid-template-rows: auto 1fr auto; gap: .8rem;
+  padding: var(--perforation-size) 0;
+  filter: drop-shadow(0 2px 1px #e8536a22) drop-shadow(0 8px 10px #e8536a18)
+          drop-shadow(0 20px 24px #e8536a12);
+  animation: ticketHover 3s ease infinite;
+  margin: 10px auto 0;
+}
+@keyframes ticketHover {
+  50% { transform: translateY(-5px) scale(1.01); filter: drop-shadow(0 6px 6px #e8536a18) drop-shadow(0 16px 20px #e8536a12); }
+}
+.ticket-bg {
+  position: absolute; inset: 0; border-radius: 18px;
+  background: linear-gradient(135deg, #fff5f0, #fff);
+  mask:
+    radial-gradient(circle at 50% 0, #fff0 calc(var(--perforation-size) - 5px), #000 calc(var(--perforation-size) - 4px)),
+    radial-gradient(circle at 50% 100%, #fff0 calc(var(--perforation-size) - 5px), #000 calc(var(--perforation-size) - 4px)),
+    radial-gradient(circle 8px at left center, #000 98%, #0000 100%),
+    radial-gradient(circle 8px at right center, #000 98%, #0000 100%),
+    repeating-linear-gradient(90deg, #000 10px, #000 15px, #0000 16px, #0000 24px);
+  mask-repeat: repeat-x, repeat-x, no-repeat, no-repeat, repeat-x;
+  mask-size:
+    calc(var(--perforation-size)*2) 100%,
+    calc(var(--perforation-size)*2) 100%,
+    16px 16px, 16px 16px, 10px 2px;
+  mask-position:
+    calc(0.5*var(--perforation-size)) top,
+    calc(0.5*var(--perforation-size)) bottom,
+    left 70px, right 70px, 0 77px;
+  mask-composite: intersect, exclude, add, add;
+  box-shadow: inset 0 0 0 1.5px rgba(232,83,106,.15);
+}
+.ticket-holo {
+  position: absolute; inset: 0; border-radius: 18px;
+  background-image: linear-gradient(to bottom, rgba(232,83,106,.08), 90%, rgba(244,160,107,.04)),
+    conic-gradient(at 60% 50%, #fbb, #f9d, #fce, #fdb, #fbf, #fde, #fdb, #fce, #fbb);
+  opacity: .35; pointer-events: none;
+}
+.ticket-header {
+  position: relative; z-index: 1; text-align: center;
+  padding: 16px 20px 0; font-family: 'Playfair Display', serif;
+  font-size: 1.7rem; letter-spacing: 1px; color: var(--rose);
+}
+.ticket-header span { font-style: italic; }
+.ticket-divider {
+  position: relative; z-index: 1;
+  border: none; border-top: 2px dashed #f4c0b0; margin: 0 16px;
+}
+.ticket-body { position: relative; z-index: 1; padding: 8px 22px 4px; text-align: center; }
+.ticket-body p { font-size: .85rem; color: var(--muted); line-height: 1.6; }
+.ticket-emoji { font-size: 2.2rem; margin-bottom: 6px; display: block; }
+.ticket-footer { position: relative; z-index: 1; padding: 4px 22px 16px; }
+.email-input-wrap {
+  position: relative; margin-bottom: 10px;
+}
+.email-input-wrap svg {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  color: var(--muted); pointer-events: none;
+}
+.email-field {
+  width: 100%; padding: 13px 14px 13px 42px;
+  border: 1.5px solid #edd; border-radius: 50px;
+  font-family: 'DM Sans', sans-serif; font-size: .92rem; color: var(--dark);
+  background: #fff; outline: none; transition: border-color .2s;
+}
+.email-field:focus { border-color: var(--rose); }
+.ticket-barcode {
+  display: flex; justify-content: center; margin: 10px 0 6px;
+  height: 28px;
+  width: 0;
+  box-shadow:
+    0 0 0 1px #e8536a44, 5px 0 0 1px #e8536a44, 7px 0 0 1px #e8536a44,
+    11px 0 0 1px #e8536a44, 15px 0 0 1px #e8536a44, 16px 0 0 1px #e8536a44,
+    22px 0 0 1px #e8536a44, 27px 0 0 1px #e8536a44, 30px 0 0 1px #e8536a44,
+    35px 0 0 1px #e8536a44, 36px 0 0 1px #e8536a44, 39px 0 0 1px #e8536a44,
+    43px 0 0 1px #e8536a44, 47px 0 0 1px #e8536a44, 50px 0 0 1px #e8536a44,
+    55px 0 0 1px #e8536a44, 59px 0 0 1px #e8536a44, 60px 0 0 1px #e8536a44,
+    64px 0 0 1px #e8536a44, 69px 0 0 1px #e8536a44, 70px 0 0 1px #e8536a44,
+    74px 0 0 1px #e8536a44;
+  transform: translateX(37px);
+  align-self: center;
+}
+
+
+/* ── THANKS ── */
+.thanks-heart {
+  font-size: 4rem; display: block; animation: heartBeat .6s ease infinite alternate;
+  margin-bottom: 10px;
+}
+@keyframes heartBeat { to { transform: scale(1.15); } }
+
+/* ── WEATHER CARD inspired decoration ── */
+.deco-weather {
+  width: 100%; max-width: 220px; height: 60px; border-radius: 14px;
+  background: linear-gradient(135deg, var(--rose), var(--peach));
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  color: #fff; font-size: .85rem; font-weight: 500; margin: 14px auto;
+  box-shadow: 0 4px 16px rgba(232,83,106,.2);
+}
+
+/* loader wrapper */
+.loader-wrapper {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  width: 100px; height: 100px; font-family: 'DM Sans', sans-serif;
+  font-size: 1rem; font-weight: 300; color: var(--rose);
+  border-radius: 50%; background-color: transparent; user-select: none;
+  margin: 0 auto 14px;
+}
+.loader {
+  position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 1;
+  border-radius: 50%; animation: loader-rotate 2s linear infinite;
+}
+@keyframes loader-rotate {
+  0%   { transform: rotate(90deg);  box-shadow: 0 10px 20px 0 #fde8ec inset, 0 20px 30px 0 #f4a06b inset, 0 60px 60px 0 #e8536a inset; }
+  50%  { transform: rotate(270deg); box-shadow: 0 10px 20px 0 #fde8ec inset, 0 20px 10px 0 #e8536a inset, 0 40px 60px 0 #d4904a inset; }
+  100% { transform: rotate(450deg); box-shadow: 0 10px 20px 0 #fde8ec inset, 0 20px 30px 0 #f4a06b inset, 0 60px 60px 0 #e8536a inset; }
+}
+.loader-letter {
+  display: inline-block; opacity: .4; animation: loader-letter-anim 2s infinite; z-index: 1;
+}
+@keyframes loader-letter-anim {
+  0%, 100% { opacity: .4; transform: translateY(0); }
+  20% { opacity: 1; transform: scale(1.15); }
+  40% { opacity: .7; transform: translateY(0); }
+}
+
+/* ── FLOATING IMAGES ── */
+.float-img { border-radius: 14px; width: 100%; object-fit: cover; display: block; }
+.float-img-wrap {
+  border-radius: 14px; overflow: hidden; margin-bottom: 14px;
+  animation: imgFloat 5s ease-in-out infinite alternate;
+}
+@keyframes imgFloat {
+  0% { transform: translateY(0) rotate(-.5deg); }
+  100% { transform: translateY(-6px) rotate(.5deg); }
+}
+
+/* Responsive */
+@media (max-width: 400px) {
+  .photo-options { grid-template-columns: 1fr 1fr; }
+  h1 { font-size: 1.5rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- Animated background -->
+<div class="bg-blobs">
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+  <div class="blob blob3"></div>
+  <div class="blob blob4"></div>
+</div>
+<canvas class="hearts-canvas" id="heartsCanvas"></canvas>
+
+<!-- Progress bar -->
+<div class="progress-bar-wrap">
+  <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+</div>
+<div class="progress-label" id="progressLabel"></div>
+
+<!-- Language switcher -->
+<div class="lang-bar">
+  <button class="lang-btn active" onclick="setLang('en')">EN</button>
+  <button class="lang-btn" onclick="setLang('de')">DE</button>
+  <button class="lang-btn" onclick="setLang('am')">АМ</button>
+</div>
+
+<div id="app">
+
+  <!-- ══ SCREEN 0: Welcome ══ -->
+  <div class="screen active" id="screen-0">
+    <div class="hero-strip">
+      <img src="https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?w=200&h=280&fit=crop&auto=format" alt="couple" style="height:180px">
+      <div style="display:flex;flex-direction:column;gap:10px;flex:1">
+        <img src="https://images.unsplash.com/photo-1529543544282-ea669407fca3?w=200&h=130&fit=crop&auto=format" alt="love" style="height:85px;border-radius:14px;object-fit:cover;width:100%">
+        <img src="https://images.unsplash.com/photo-1474552226712-ac0f0961a954?w=200&h=130&fit=crop&auto=format" alt="hearts" style="height:85px;border-radius:14px;object-fit:cover;width:100%">
+      </div>
+    </div>
+    <div class="card-box">
+      <span class="label-tag" data-i18n="welcome_tag">💖 HeartMatch</span>
+      <h1 data-i18n="welcome_title">Find your<br><em style="color:var(--rose)">perfect match</em></h1>
+      <p class="subtitle" data-i18n="welcome_sub">Take a 2-minute quiz and we'll introduce you to people who truly fit you. Thousands of happy couples started here.</p>
+      <div class="stat-row">
+        <div class="stat"><div class="num">2M+</div><div class="lbl" data-i18n="stat1">Members</div></div>
+        <div class="stat"><div class="num">94%</div><div class="lbl" data-i18n="stat2">Match rate</div></div>
+        <div class="stat"><div class="num">6Q</div><div class="lbl" data-i18n="stat3">Quick quiz</div></div>
+      </div>
+      <button class="btn-main" onclick="goTo(1)" data-i18n="welcome_btn">Start the Quiz →</button>
+    </div>
+  </div>
+
+  <!-- ══ SCREEN 1: Privacy ══ -->
+  <div class="screen" id="screen-1">
+    <div class="float-img-wrap" style="width:100%;margin-bottom:16px">
+      <img class="float-img" style="height:120px" src="https://images.unsplash.com/photo-1580489944761-15a19d654956?w=480&h=240&fit=crop&auto=format" alt="privacy">
+    </div>
+    <div class="card-box">
+      <span class="label-tag" data-i18n="priv_tag">🔒 Privacy</span>
+      <h2 data-i18n="priv_title">Your data is safe with us</h2>
+      <div class="privacy-scroll">
+        <div class="privacy-block">
+          <h3 data-i18n="priv_h1">What we collect</h3>
+          <p data-i18n="priv_p1">We collect your email address and quiz answers to match you with compatible partners. We never sell your personal data to third parties.</p>
+          <h3 data-i18n="priv_h2">How we use it</h3>
+          <p data-i18n="priv_p2">Your information is used exclusively to provide match recommendations and send you relevant notifications. You can unsubscribe at any time.</p>
+          <h3 data-i18n="priv_h3">Your rights</h3>
+          <p data-i18n="priv_p3">You have the right to access, correct or delete your data at any time. Contact privacy@heartmatch.app for any requests. We comply with GDPR and all applicable data protection laws.</p>
+          <h3 data-i18n="priv_h4">Cookies</h3>
+          <p data-i18n="priv_p4">We use essential cookies only to keep you logged in. No tracking or advertising cookies.</p>
+        </div>
+      </div>
+      <div class="checkbox-row">
+        <input type="checkbox" id="privCheck" onchange="updatePrivBtn()">
+        <label for="privCheck" data-i18n="priv_agree">I have read and agree to the privacy policy</label>
+      </div>
+      <button class="btn-main" id="privBtn" onclick="goTo(2)" disabled data-i18n="priv_btn">Continue</button>
+    </div>
+  </div>
+
+  <!-- ══ SCREEN 2: About site ══ -->
+  <div class="screen" id="screen-2">
+    <div class="about-images">
+      <div class="about-img-wrap">
+        <img src="https://images.unsplash.com/photo-1537368910025-700350fe46c7?w=240&h=260&fit=crop&auto=format" alt="match">
+        <div class="img-label" data-i18n="ab_img1">Real connections</div>
+      </div>
+      <div class="about-img-wrap">
+        <img src="https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=240&h=260&fit=crop&auto=format" alt="love">
+        <div class="img-label" data-i18n="ab_img2">Lasting love</div>
+      </div>
+    </div>
+    <div class="card-box">
+      <span class="label-tag" data-i18n="ab_tag">✨ About HeartMatch</span>
+      <h2 data-i18n="ab_title">More than just dating</h2>
+      <p class="subtitle" data-i18n="ab_sub">HeartMatch uses personality science to connect people on a deeper level. Our smart matching algorithm has created over 400,000 lasting relationships.</p>
+      <p style="text-align:center;color:var(--muted);font-size:.9rem;margin:14px 0" data-i18n="ab_deco">💑 400K+ couples matched</p>
+      <div class="float-img-wrap">
+        <img class="float-img" style="height:110px" src="https://images.unsplash.com/photo-1545945774-73922eb27813?w=480&h=220&fit=crop&auto=format" alt="community">
+      </div>
+
+      <p class="subtitle" data-i18n="ab_sub2">Our community spans 50+ countries. Safe, verified profiles. Premium privacy protection. Start your journey today — it only takes 2 minutes.</p>
+      <button class="btn-main" onclick="goTo(3)" data-i18n="ab_btn">Start Matching →</button>
+    </div>
+  </div>
+
+  <!-- ══ SCREENS 3–8: Questions ══ -->
+  <!-- Q1: text options -->
+  <div class="screen" id="screen-3">
+    <div class="card-box">
+      <div class="q-step" data-i18n="q_step1">Question 1 of 6</div>
+      <h2 data-i18n="q1_title">What are you looking for?</h2>
+      <p class="subtitle" data-i18n="q1_sub">Be honest — it helps us find your best match.</p>
+      <div class="options-list" id="opts-q1">
+        <button class="opt-btn" onclick="selectOpt('q1',this)" data-val="serious">
+          <span class="opt-emoji">💍</span><span data-i18n="q1_a">Serious relationship</span><span class="check">✓</span>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('q1',this)" data-val="casual">
+          <span class="opt-emoji">😊</span><span data-i18n="q1_b">Casual dating</span><span class="check">✓</span>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('q1',this)" data-val="friends">
+          <span class="opt-emoji">🤝</span><span data-i18n="q1_c">Friendship first</span><span class="check">✓</span>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('q1',this)" data-val="open">
+          <span class="opt-emoji">🌟</span><span data-i18n="q1_d">Open to anything</span><span class="check">✓</span>
+        </button>
+      </div>
+      <button class="btn-main" id="btn-q1" onclick="goTo(4)" disabled data-i18n="q_next">Next →</button>
+    </div>
+  </div>
+
+  <!-- Q2: PHOTO options -->
+  <div class="screen" id="screen-4">
+    <div class="card-box">
+      <div class="q-step" data-i18n="q_step2">Question 2 of 6</div>
+      <h2 data-i18n="q2_title">What's your ideal first date?</h2>
+      <p class="subtitle" data-i18n="q2_sub">Pick the vibe that excites you most.</p>
+      <div class="photo-options" id="opts-q2">
+        <div class="photo-opt" onclick="selectPhoto('q2',this)" data-val="cafe">
+          <img src="https://images.unsplash.com/photo-1442512595331-e89e73853f31?w=240&h=240&fit=crop&auto=format" alt="cafe">
+          <div class="photo-label" data-i18n="q2_a">Cozy café</div>
+          <div class="photo-check">✓</div>
+        </div>
+        <div class="photo-opt" onclick="selectPhoto('q2',this)" data-val="nature">
+          <img src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=240&h=240&fit=crop&auto=format" alt="nature">
+          <div class="photo-label" data-i18n="q2_b">Walk in nature</div>
+          <div class="photo-check">✓</div>
+        </div>
+        <div class="photo-opt" onclick="selectPhoto('q2',this)" data-val="dinner">
+          <img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=240&h=240&fit=crop&auto=format" alt="dinner">
+          <div class="photo-label" data-i18n="q2_c">Candlelit dinner</div>
+          <div class="photo-check">✓</div>
+        </div>
+        <div class="photo-opt" onclick="selectPhoto('q2',this)" data-val="adventure">
+          <img src="https://images.unsplash.com/photo-1530789253388-582c481c54b0?w=240&h=240&fit=crop&auto=format" alt="adventure">
+          <div class="photo-label" data-i18n="q2_d">City adventure</div>
+          <div class="photo-check">✓</div>
+        </div>
+      </div>
+      <button class="btn-main" id="btn-q2" onclick="goTo(5)" disabled data-i18n="q_next">Next →</button>
+    </div>
+  </div>
+
+  <!-- Q3: text -->
+  <div class="screen" id="screen-5">
+    <div class="card-box">
+      <div class="q-step" data-i18n="q_step3">Question 3 of 6</div>
+      <h2 data-i18n="q3_title">How do you spend weekends?</h2>
+      <p class="subtitle" data-i18n="q3_sub">Your lifestyle shapes your compatibility.</p>
+      <div class="options-list" id="opts-q3">
+        <button class="opt-btn" onclick="selectOpt('q3',this)" data-val="home">
+          <span class="opt-emoji">🏠</span><span data-i18n="q3_a">Cozy at home</span><span class="check">✓</span>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('q3',this)" data-val="social">
+          <span class="opt-emoji">🎉</span><span data-i18n="q3_b">Social & parties</span><span class="check">✓</span>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('q3',this)" data-val="outdoor">
+          <span class="opt-emoji">🏔️</span><span data-i18n="q3_c">Outdoor activities</span><span class="check">✓</span>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('q3',this)" data-val="culture">
+          <span class="opt-emoji">🎭</span><span data-i18n="q3_d">Culture & arts</span><span class="check">✓</span>
+        </button>
+      </div>
+      <button class="btn-main" id="btn-q3" onclick="goTo(6)" disabled data-i18n="q_next">Next →</button>
+    </div>
+  </div>
+
+  <!-- Q4: text -->
+  <div class="screen" id="screen-6">
+    <div class="card-box">
+      <div class="q-step" data-i18n="q_step4">Question 4 of 6</div>
+      <h2 data-i18n="q4_title">What's your communication style?</h2>
+      <p class="subtitle" data-i18n="q4_sub">Great relationships start with great communication.</p>
+      <div class="options-list" id="opts-q4">
+        <button class="opt-btn" onclick="selectOpt('q4',this)" data-val="texts">
+          <span class="opt-emoji">💬</span><span data-i18n="q4_a">Text all day long</span><span class="check">✓</span>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('q4',this)" data-val="calls">
+          <span class="opt-emoji">📞</span><span data-i18n="q4_b">Love phone calls</span><span class="check">✓</span>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('q4',this)" data-val="inperson">
+          <span class="opt-emoji">👀</span><span data-i18n="q4_c">Best in person</span><span class="check">✓</span>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('q4',this)" data-val="space">
+          <span class="opt-emoji">🌙</span><span data-i18n="q4_d">Need my space</span><span class="check">✓</span>
+        </button>
+      </div>
+      <button class="btn-main" id="btn-q4" onclick="goTo(7)" disabled data-i18n="q_next">Next →</button>
+    </div>
+  </div>
+
+  <!-- Q5: PHOTO options -->
+  <div class="screen" id="screen-7">
+    <div class="card-box">
+      <div class="q-step" data-i18n="q_step5">Question 5 of 6</div>
+      <h2 data-i18n="q5_title">What personality type attracts you?</h2>
+      <p class="subtitle" data-i18n="q5_sub">Choose what feels right to you.</p>
+      <div class="photo-options" id="opts-q5">
+        <div class="photo-opt" onclick="selectPhoto('q5',this)" data-val="creative">
+          <img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=240&h=240&fit=crop&crop=face&auto=format" alt="creative">
+          <div class="photo-label" data-i18n="q5_a">Creative</div>
+          <div class="photo-check">✓</div>
+        </div>
+        <div class="photo-opt" onclick="selectPhoto('q5',this)" data-val="sporty">
+          <img src="https://images.unsplash.com/photo-1504257432389-52343af06ae3?w=240&h=240&fit=crop&crop=face&auto=format" alt="sporty">
+          <div class="photo-label" data-i18n="q5_b">Sporty & active</div>
+          <div class="photo-check">✓</div>
+        </div>
+        <div class="photo-opt" onclick="selectPhoto('q5',this)" data-val="intellectual">
+          <img src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=240&h=240&fit=crop&crop=face&auto=format" alt="intellectual">
+          <div class="photo-label" data-i18n="q5_c">Intellectual</div>
+          <div class="photo-check">✓</div>
+        </div>
+        <div class="photo-opt" onclick="selectPhoto('q5',this)" data-val="adventurous">
+          <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=240&h=240&fit=crop&crop=face&auto=format" alt="adventurous">
+          <div class="photo-label" data-i18n="q5_d">Adventurous</div>
+          <div class="photo-check">✓</div>
+        </div>
+      </div>
+      <button class="btn-main" id="btn-q5" onclick="goTo(8)" disabled data-i18n="q_next">Next →</button>
+    </div>
+  </div>
+
+  <!-- Q6: text -->
+  <div class="screen" id="screen-8">
+    <div class="card-box">
+      <div class="q-step" data-i18n="q_step6">Question 6 of 6</div>
+      <h2 data-i18n="q6_title">What's your age range preference?</h2>
+      <p class="subtitle" data-i18n="q6_sub">Help us find your ideal match.</p>
+      <div class="options-list" id="opts-q6">
+        <button class="opt-btn" onclick="selectOpt('q6',this)" data-val="younger">
+          <span class="opt-emoji">🌱</span><span data-i18n="q6_a">Younger than me</span><span class="check">✓</span>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('q6',this)" data-val="same">
+          <span class="opt-emoji">⚖️</span><span data-i18n="q6_b">Around my age</span><span class="check">✓</span>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('q6',this)" data-val="older">
+          <span class="opt-emoji">🌳</span><span data-i18n="q6_c">Older than me</span><span class="check">✓</span>
+        </button>
+        <button class="opt-btn" onclick="selectOpt('q6',this)" data-val="any">
+          <span class="opt-emoji">💫</span><span data-i18n="q6_d">Age doesn't matter</span><span class="check">✓</span>
+        </button>
+      </div>
+      <button class="btn-main" id="btn-q6" onclick="goTo(9)" disabled data-i18n="q_next">Next →</button>
+    </div>
+  </div>
+
+  <!-- ══ SCREEN 9: Email ticket ══ -->
+  <div class="screen" id="screen-9">
+    <div class="ticket">
+      <div class="ticket-bg"></div>
+      <div class="ticket-holo"></div>
+      <div class="ticket-header"><span data-i18n="ticket_title">💌 Your Match Ticket</span></div>
+      <hr class="ticket-divider">
+      <div class="ticket-body">
+        <span class="ticket-emoji">🎉</span>
+        <p data-i18n="ticket_body">Amazing! Your profile is ready. Enter your email to unlock your personalized matches and start connecting today.</p>
+        <div style="text-align:center;margin:10px 0 6px;font-family:'Playfair Display',serif;color:var(--rose)">
+          <div style="font-size:1.8rem;font-weight:700;letter-spacing:2px" id="surveyCount"></div>
+          <div style="font-size:.7rem;color:var(--muted);margin-top:2px" data-i18n="survey_count_label">surveys completed</div>
+        </div>
+
+      </div>
+      <hr class="ticket-divider">
+      <div class="ticket-footer">
+        <form action="/submit" method="POST" id="final-form">
+          <div class="email-input-wrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 7L2 7"/></svg>
+            <input type="email" name="email" class="email-field" id="emailInput" placeholder="your@email.com" required>
+          </div>
+          <button type="submit" class="btn-main" data-i18n="ticket_btn">🔥 Unlock My Matches</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+// ── I18N ──
+const i18n = {
+  en: {
+    welcome_tag:'💖 HeartMatch', welcome_title:'Find your\nperfect match',
+    welcome_sub:'Take a 2-minute quiz and we\'ll introduce you to people who truly fit you. Thousands of happy couples started here.',
+    stat1:'Members', stat2:'Match rate', stat3:'Quick quiz', welcome_btn:'Start the Quiz →',
+    priv_tag:'🔒 Privacy', priv_title:'Your data is safe with us',
+    priv_h1:'What we collect', priv_p1:'We collect your email address and quiz answers to match you with compatible partners. We never sell your personal data to third parties.',
+    priv_h2:'How we use it', priv_p2:'Your information is used exclusively to provide match recommendations and send you relevant notifications. You can unsubscribe at any time.',
+    priv_h3:'Your rights', priv_p3:'You have the right to access, correct or delete your data at any time. Contact privacy@heartmatch.app for any requests. We comply with GDPR.',
+    priv_h4:'Cookies', priv_p4:'We use essential cookies only to keep you logged in. No tracking or advertising cookies.',
+    priv_agree:'I have read and agree to the privacy policy', priv_btn:'Continue',
+    ab_tag:'✨ About HeartMatch', ab_title:'More than just dating',
+    ab_sub:'HeartMatch uses personality science to connect people on a deeper level. Our smart matching algorithm has created over 400,000 lasting relationships.',
+    ab_deco:'400K+ couples matched',
+    ab_sub2:'Our community spans 50+ countries. Safe, verified profiles. Premium privacy protection. Start your journey today.',
+    ab_btn:'Start Matching →', ab_img1:'Real connections', ab_img2:'Lasting love',
+    q_step1:'Question 1 of 6', q_step2:'Question 2 of 6', q_step3:'Question 3 of 6',
+    q_step4:'Question 4 of 6', q_step5:'Question 5 of 6', q_step6:'Question 6 of 6',
+    q_next:'Next →',
+    q1_title:'What are you looking for?', q1_sub:'Be honest — it helps us find your best match.',
+    q1_a:'Serious relationship', q1_b:'Casual dating', q1_c:'Friendship first', q1_d:'Open to anything',
+    q2_title:'What\'s your ideal first date?', q2_sub:'Pick the vibe that excites you most.',
+    q2_a:'Cozy café', q2_b:'Walk in nature', q2_c:'Candlelit dinner', q2_d:'City adventure',
+    q3_title:'How do you spend weekends?', q3_sub:'Your lifestyle shapes your compatibility.',
+    q3_a:'Cozy at home', q3_b:'Social & parties', q3_c:'Outdoor activities', q3_d:'Culture & arts',
+    q4_title:'What\'s your communication style?', q4_sub:'Great relationships start with great communication.',
+    q4_a:'Text all day long', q4_b:'Love phone calls', q4_c:'Best in person', q4_d:'Need my space',
+    q5_title:'What personality type attracts you?', q5_sub:'Choose what feels right to you.',
+    q5_a:'Creative', q5_b:'Sporty & active', q5_c:'Intellectual', q5_d:'Adventurous',
+    q6_title:'What\'s your age range preference?', q6_sub:'Help us find your ideal match.',
+    q6_a:'Younger than me', q6_b:'Around my age', q6_c:'Older than me', q6_d:'Age doesn\'t matter',
+    ticket_title:'💌 Your Match Ticket', ticket_body:'Amazing! Your profile is ready. Enter your email to unlock your personalized matches and start connecting today.',
+    ticket_btn:'🔥 Unlock My Matches',
+    unsub_label:'Unsubscribe from emails', unsub_btn:'Unsubscribe',
+    survey_count_label:'surveys completed',
+    loader_text:'♡ ♡ ♡',
+    progress: (n,t) => `${n} / ${t}`
+  },
+  de: {
+    welcome_tag:'💖 HeartMatch', welcome_title:'Finde dein\nperfektes Match',
+    welcome_sub:'Mach einen 2-Minuten-Test und wir stellen dir Menschen vor, die wirklich zu dir passen. Tausende glückliche Paare haben hier begonnen.',
+    stat1:'Mitglieder', stat2:'Match-Rate', stat3:'Kurzer Test', welcome_btn:'Test starten →',
+    priv_tag:'🔒 Datenschutz', priv_title:'Deine Daten sind bei uns sicher',
+    priv_h1:'Was wir sammeln', priv_p1:'Wir sammeln deine E-Mail-Adresse und Testantworten, um dich mit kompatiblen Partnern zu matchen. Wir verkaufen deine Daten niemals an Dritte.',
+    priv_h2:'Wie wir sie nutzen', priv_p2:'Deine Informationen werden ausschließlich verwendet, um Match-Empfehlungen zu geben und relevante Benachrichtigungen zu senden. Du kannst dich jederzeit abmelden.',
+    priv_h3:'Deine Rechte', priv_p3:'Du hast das Recht, auf deine Daten zuzugreifen, sie zu korrigieren oder zu löschen. Kontakt: privacy@heartmatch.app. Wir entsprechen der DSGVO.',
+    priv_h4:'Cookies', priv_p4:'Wir verwenden nur notwendige Cookies, um dich eingeloggt zu halten. Keine Tracking- oder Werbe-Cookies.',
+    priv_agree:'Ich habe die Datenschutzrichtlinie gelesen und stimme ihr zu', priv_btn:'Weiter',
+    ab_tag:'✨ Über HeartMatch', ab_title:'Mehr als nur Dating',
+    ab_sub:'HeartMatch nutzt Persönlichkeitswissenschaft, um Menschen auf einer tieferen Ebene zu verbinden.',
+    ab_deco:'400K+ Paare gefunden',
+    ab_sub2:'Unsere Community umfasst 50+ Länder. Sichere, verifizierte Profile. Starte deine Reise heute.',
+    ab_btn:'Jetzt Matchen →', ab_img1:'Echte Verbindungen', ab_img2:'Dauerhafte Liebe',
+    q_step1:'Frage 1 von 6', q_step2:'Frage 2 von 6', q_step3:'Frage 3 von 6',
+    q_step4:'Frage 4 von 6', q_step5:'Frage 5 von 6', q_step6:'Frage 6 von 6',
+    q_next:'Weiter →',
+    q1_title:'Was suchst du?', q1_sub:'Sei ehrlich — das hilft uns, dein bestes Match zu finden.',
+    q1_a:'Ernsthafte Beziehung', q1_b:'Lockeres Dating', q1_c:'Erst Freundschaft', q1_d:'Offen für alles',
+    q2_title:'Was ist dein ideales erstes Date?', q2_sub:'Wähle das Feeling, das dich am meisten begeistert.',
+    q2_a:'Gemütliches Café', q2_b:'Spaziergang in der Natur', q2_c:'Kerzenlicht-Dinner', q2_d:'Stadtabenteuer',
+    q3_title:'Wie verbringst du Wochenenden?', q3_sub:'Dein Lebensstil bestimmt deine Kompatibilität.',
+    q3_a:'Gemütlich zu Hause', q3_b:'Sozial & Partys', q3_c:'Outdoor-Aktivitäten', q3_d:'Kultur & Kunst',
+    q4_title:'Was ist dein Kommunikationsstil?', q4_sub:'Gute Beziehungen beginnen mit guter Kommunikation.',
+    q4_a:'Den ganzen Tag schreiben', q4_b:'Telefonieren', q4_c:'Am besten persönlich', q4_d:'Brauche Freiraum',
+    q5_title:'Welcher Persönlichkeitstyp zieht dich an?', q5_sub:'Wähle, was sich richtig anfühlt.',
+    q5_a:'Kreativ', q5_b:'Sportlich & aktiv', q5_c:'Intellektuell', q5_d:'Abenteuerlustig',
+    q6_title:'Welche Altersgruppe bevorzugst du?', q6_sub:'Hilf uns, dein ideales Match zu finden.',
+    q6_a:'Jünger als ich', q6_b:'In meinem Alter', q6_c:'Älter als ich', q6_d:'Alter spielt keine Rolle',
+    ticket_title:'💌 Dein Match-Ticket', ticket_body:'Fantastisch! Dein Profil ist bereit. Gib deine E-Mail ein, um deine personalisierten Matches freizuschalten.',
+    ticket_btn:'🔥 Matches freischalten',
+    unsub_label:'Von E-Mails abmelden', unsub_btn:'Abmelden',
+    survey_count_label:'Umfragen abgeschlossen',
+    loader_text:'♡ ♡ ♡',
+    progress: (n,t) => `${n} / ${t}`
+  },
+  am: {
+    welcome_tag:'💖 HeartMatch', welcome_title:'Գտի՛ր քո\nկատարյալ զույգը',
+    welcome_sub:'Անցեք 2 րոպե հարցախույզ, և մենք ձեզ կծանոթացնենք ձեր հոգու ընկերոջ հետ:',
+    stat1:'Անդամ', stat2:'Համընկնում', stat3:'Արագ հարց', welcome_btn:'Սկսել →',
+    priv_tag:'🔒 Գաղտնիություն', priv_title:'Ձեր տվյալները ապահով են',
+    priv_h1:'Ինչ ենք հավաքում', priv_p1:'Մենք հավաքում ենք ձեր էլ. փոստը և հարցերի պատասխանները՝ ձեզ համատեղելի զուգընկերոջ հետ ծանոթացնելու համար:',
+    priv_h2:'Ինչպես ենք օգտագործում', priv_p2:'Ձեր տեղեկատվությունը օգտագործվում է բացառապես Match-ի առաջարկությունների համար:',
+    priv_h3:'Ձեր իրավունքները', priv_p3:'Դուք ունեք ձեր տվյալները մուտք ունենալու, ուղղելու կամ ջնջելու իրավունք: Կապ. privacy@heartmatch.app',
+    priv_h4:'Cookie-ներ', priv_p4:'Մենք օգտագործում ենք միայն անհրաժեշտ cookie-ներ:',
+    priv_agree:'Ես կարդացի և համաձայն եմ գաղտնիության քաղաքականությանը', priv_btn:'Շարունակել',
+    ab_tag:'✨ HeartMatch-ի մասին', ab_title:'Ավելին, քան ծանոթություն',
+    ab_sub:'HeartMatch-ն օգտագործում է անձնավորության գիտություն՝ մարդկանց ավելի խոր մակարդակով կապելու համար:',
+    ab_deco:'400K+ զույգ',
+    ab_sub2:'Մեր համայնքը ընդգրկում է 50+ երկիր: Ապահով, հաստատված պրոֆիլներ:',
+    ab_btn:'Սկսել Matching →', ab_img1:'Իրական կապեր', ab_img2:'Կայուն սեր',
+    q_step1:'Հարց 1 / 6', q_step2:'Հարց 2 / 6', q_step3:'Հարց 3 / 6',
+    q_step4:'Հարց 4 / 6', q_step5:'Հարց 5 / 6', q_step6:'Հարց 6 / 6',
+    q_next:'Հաջորդ →',
+    q1_title:'Ինչ եք փնտրում?', q1_sub:'Եղեք անկեղծ — դա օգնում է մեզ:',
+    q1_a:'Լուրջ հարաբերություն', q1_b:'Ոչ ֆորմալ ծանոթություն', q1_c:'Սկզբից բարեկամություն', q1_d:'Բաց ամեն ինչի',
+    q2_title:'Ձեր իդեալական առաջին ամսաթիվը?', q2_sub:'Ընտրեք ձեզ ամենաշատ դուր եկողը:',
+    q2_a:'Հարմարավետ սուրճ', q2_b:'Բնության զբոսանք', q2_c:'Ընթրիք մոմի լույսի տակ', q2_d:'Քաղաքային արկածախնդրություն',
+    q3_title:'Ինչպե՞ս եք անցկացնում հանգստյան օրերը?', q3_sub:'Ձեր ապրելակերպը որոշում է ձեր համատեղելիությունը:',
+    q3_a:'Հարմարավետ տանը', q3_b:'Ընկերություն & երեկույթներ', q3_c:'Բացօթյա գործողություններ', q3_d:'Մշակույթ & արվեստ',
+    q4_title:'Ձեր հաղորդակցման ոճը?', q4_sub:'Լավ հարաբերությունները սկսվում են լավ հաղորդակցությամբ:',
+    q4_a:'Ամբողջ օրը SMS', q4_b:'Սիրում եմ զանգել', q4_c:'Լավագույնը անձամբ', q4_d:'Ինձ ժամանակ է պետք',
+    q5_title:'Ո՞ր անձնավորության տեսակն է ձեզ գրավում?', q5_sub:'Ընտրեք ձեզ ճիշտ թվացողը:',
+    q5_a:'Ստեղծագործ', q5_b:'Սպորտային & ակտիվ', q5_c:'Ինտելեկտուալ', q5_d:'Արկածախնդիր',
+    q6_title:'Ո՞ր տարիքային խումբն եք նախընտրում?', q6_sub:'Օգնեք մեզ գտնել ձեր ճիշտ Match-ը:',
+    q6_a:'Ինձնից փոքր', q6_b:'Իմ տարիքի', q6_c:'Ինձնից մեծ', q6_d:'Տարիքը կարևոր չէ',
+    ticket_title:'💌 Ձեր Match Ticket', ticket_body:'Հիանալի! Ձեր պրոֆիլը պատրաստ է: Մուտքագրեք ձեր էլ. փոստը Match-ները ակտիվացնելու համար:',
+    ticket_btn:'🔥 Ակտիվացնել Matches',
+    unsub_label:'Հրաժարվել newsletter-ից', unsub_btn:'Հրաժարվել',
+    survey_count_label:'Հարցախույզ անցած',
+    loader_text:'♡ ♡ ♡',
+    progress: (n,t) => `${n} / ${t}`
+  }
+};
+
+// Total screens (excluding unsub)
+const TOTAL = 10; // 0..9
+let currentScreen = 0;
+let lang = 'en';
+const answers = {};
+
+function setLang(l) {
+  lang = l;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.textContent.trim().toLowerCase() === l));
+  applyLang();
+  const base = 47823;
+  document.getElementById('surveyCount').textContent = (base + Math.floor(Math.random() * 300)).toLocaleString();
+  updateProgress();
+}
+
+function applyLang() {
+  const t = i18n[lang];
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    if (t[k] !== undefined) {
+      if (el.tagName === 'INPUT') el.placeholder = t[k];
+      else el.textContent = t[k];
+    }
+  });
+  // loader text
+  const lt = document.getElementById('loaderTxt');
+  if (lt) lt.textContent = t.loader_text || '♡';
+}
+
+function updateProgress() {
+  const pct = Math.round((currentScreen / (TOTAL - 1)) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  const t = i18n[lang];
+  if (currentScreen === 0) document.getElementById('progressLabel').textContent = '';
+  else document.getElementById('progressLabel').textContent = t.progress(currentScreen, TOTAL - 1);
+}
+
+function goTo(n) {
+  document.getElementById('screen-' + currentScreen).classList.remove('active');
+  currentScreen = n;
+  const next = document.getElementById('screen-' + n);
+  next.classList.add('active');
+  next.style.animation = 'none';
+  requestAnimationFrame(() => {
+    next.style.animation = '';
+  });
+  window.scrollTo(0, 0);
+  updateProgress();
+}
+
+function updatePrivBtn() {
+  document.getElementById('privBtn').disabled = !document.getElementById('privCheck').checked;
+}
+
+function selectOpt(qid, btn) {
+  document.querySelectorAll('#opts-' + qid + ' .opt-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  answers[qid] = btn.getAttribute('data-val');
+  const nb = document.getElementById('btn-' + qid);
+  if (nb) nb.disabled = false;
+}
+
+function selectPhoto(qid, el) {
+  document.querySelectorAll('#opts-' + qid + ' .photo-opt').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+  answers[qid] = el.getAttribute('data-val');
+  const nb = document.getElementById('btn-' + qid);
+  if (nb) nb.disabled = false;
+}
+
+// ── HEARTS CANVAS ──
+const canvas = document.getElementById('heartsCanvas');
+const ctx = canvas.getContext('2d');
+let hearts = [];
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function spawnHeart() {
+  hearts.push({
+    x: Math.random() * canvas.width,
+    y: canvas.height + 20,
+    size: 8 + Math.random() * 16,
+    speed: 0.4 + Math.random() * 0.8,
+    opacity: 0.12 + Math.random() * 0.2,
+    drift: (Math.random() - 0.5) * 0.5,
+    rot: Math.random() * Math.PI * 2,
+    rotSpeed: (Math.random() - 0.5) * 0.02
+  });
+}
+
+function drawHeart(x, y, size, rot) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(size / 30, size / 30);
+  ctx.beginPath();
+  ctx.moveTo(0, -8);
+  ctx.bezierCurveTo(8, -18, 20, -10, 20, 0);
+  ctx.bezierCurveTo(20, 10, 10, 18, 0, 26);
+  ctx.bezierCurveTo(-10, 18, -20, 10, -20, 0);
+  ctx.bezierCurveTo(-20, -10, -8, -18, 0, -8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function animHearts() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  hearts.forEach((h, i) => {
+    ctx.globalAlpha = h.opacity;
+    ctx.fillStyle = '#e8536a';
+    drawHeart(h.x, h.y, h.size, h.rot);
+    h.y -= h.speed;
+    h.x += h.drift;
+    h.rot += h.rotSpeed;
+    if (h.y < -30) hearts.splice(i, 1);
+  });
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(animHearts);
+}
+
+setInterval(spawnHeart, 800);
+animHearts();
+
+// Init
+applyLang();
+updateProgress();
+</script>
+</body>
+</html>
